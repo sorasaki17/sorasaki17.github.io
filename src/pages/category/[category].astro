@@ -1,0 +1,123 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CATEGORIES } from '../../content.config';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  '개발': '개발',
+  'ctf-wargame': 'CTF/Wargame',
+  'bugbounty': 'BugBounty',
+  '블로그-기술문서': '블로그/기술문서',
+  '논문-컨퍼런스': '논문/컨퍼런스',
+  '공모전-자격증': '공모전/자격증',
+};
+
+const getCategoryLabel = (cat: string) => CATEGORY_LABELS[cat] ?? cat;
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection('posts');
+
+  return CATEGORIES.map((category) => {
+    const filteredPosts = allPosts
+      .filter((post) => post.data.category === category)
+      .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+    return {
+      params: { category },
+      props: { category, posts: filteredPosts },
+    };
+  });
+}
+
+interface Props {
+  category: string;
+  posts: any[];
+}
+
+const { category, posts } = Astro.props;
+const displayCategory = getCategoryLabel(category);
+---
+
+<BaseLayout title={`${displayCategory} | sorasaki17`}>
+  <section class="relative min-h-screen pt-24 pb-16 px-4 sm:px-8 overflow-hidden bg-slate-900">
+    <video
+      autoplay
+      loop
+      muted
+      playsinline
+      class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+    >
+      <source src="/videos/classroom.mp4" type="video/mp4" />
+    </video>
+    <div class="absolute inset-0 bg-slate-900/35 backdrop-blur-[2px] pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-5xl mx-auto space-y-8">
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-sky-100 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="px-3 py-1 rounded-full bg-sky-50 text-sky-600 text-xs font-extrabold">
+              CATEGORY
+            </span>
+            <h1 class="text-3xl sm:text-4xl font-black text-slate-800 mt-2">
+              {displayCategory}
+            </h1>
+          </div>
+          <span class="text-sm font-bold text-slate-500">
+            총 {posts.length}개의 글
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+          {CATEGORIES.map((cat) => {
+            const isActive = cat === category;
+            return (
+              <a
+                href={`/category/${encodeURIComponent(cat)}`}
+                class:list={[
+                  'px-3.5 py-1.5 rounded-full text-xs font-bold transition',
+                  isActive
+                    ? 'bg-sky-500 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-600',
+                ]}
+              >
+                {getCategoryLabel(cat)}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+
+      {posts.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {posts.map((post) => (
+            <a
+              href={`/posts/${post.id}`}
+              class="block bg-white/95 backdrop-blur-md rounded-2xl p-6 border border-slate-100 hover:border-sky-200 shadow-lg hover:shadow-xl transition space-y-2"
+            >
+              <div class="flex items-center justify-between text-xs text-slate-400 font-semibold">
+                <span class="text-sky-600 font-bold">
+                  {getCategoryLabel(post.data.category)}
+                </span>
+                <time datetime={new Date(post.data.pubDate).toISOString()}>
+                  {new Date(post.data.pubDate).toLocaleDateString('ko-KR')}
+                </time>
+              </div>
+              <h2 class="text-lg font-extrabold text-slate-800 line-clamp-2">
+                {post.data.title}
+              </h2>
+              {post.data.description && (
+                <p class="text-sm text-slate-500 line-clamp-2">
+                  {post.data.description}
+                </p>
+              )}
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="bg-white/95 backdrop-blur-md rounded-2xl p-10 text-center border border-slate-100 text-slate-600 text-sm font-medium shadow-lg">
+          아직 이 카테고리에 작성된 글이 없어요.
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,356 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { CATEGORIES } from '../content.config';
+
+interface Props {
+  title?: string;
+}
+
+const { title = 'sorasaki17 | 개발 & 보안 블로그' } = Astro.props;
+
+const CATEGORY_LABELS: Record<string, string> = {
+  '개발': '개발',
+  'ctf-wargame': 'CTF/Wargame',
+  'bugbounty': 'BugBounty',
+  '블로그-기술문서': '블로그/기술문서',
+  '논문-컨퍼런스': '논문/컨퍼런스',
+  '공모전-자격증': '공모전/자격증',
+};
+
+const getCategoryLabel = (cat: string) => CATEGORY_LABELS[cat] ?? cat;
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <link rel="stylesheet" href="/src/styles/global.css" />
+    <ClientRouter />
+  </head>
+  <body class="bg-slate-50 text-slate-800 antialiased">
+    <header class="fixed top-0 left-0 right-0 z-50 h-16 bg-white/95 backdrop-blur-md border-b border-sky-100 shadow-sm">
+      <div class="w-full h-full px-4 sm:px-8 grid grid-cols-[1fr_auto_1fr] items-center">
+        <div class="flex items-center justify-start">
+          <a href="/" class="flex items-center gap-2 shrink-0">
+            <img
+              src="/images/logo.png"
+              alt="sorasaki17"
+              class="h-11 sm:h-12 w-auto object-contain"
+            />
+          </a>
+        </div>
+
+        <nav class="hidden lg:flex items-center justify-center gap-6 text-sm font-bold text-slate-700">
+          {CATEGORIES.map((cat) => (
+            <a
+              href={`/category/${encodeURIComponent(cat)}`}
+              class="hover:text-sky-500 transition whitespace-nowrap"
+            >
+              {getCategoryLabel(cat)}
+            </a>
+          ))}
+        </nav>
+
+        <div class="flex items-center justify-end gap-2 shrink-0">
+          <button
+            id="bgm-toggle-btn"
+            type="button"
+            aria-pressed="false"
+            class="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold transition cursor-pointer whitespace-nowrap"
+          >
+            BGM OFF
+          </button>
+
+          <button
+            id="open-profile-btn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-full bg-sky-500 text-white text-xs font-bold hover:bg-sky-600 transition cursor-pointer whitespace-nowrap"
+          >
+            Profile
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <div
+      id="nav-splash-screen"
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-sky-100 pointer-events-none overflow-hidden"
+    >
+      <img
+        src="/images/loading.png"
+        alt="Loading"
+        class="w-full h-full object-cover object-center"
+      />
+    </div>
+
+    <style>
+      @keyframes collapseVerticalToCenter {
+        0% {
+          transform: scaleY(1);
+          opacity: 1;
+        }
+        85% {
+          transform: scaleY(0.01);
+          opacity: 1;
+        }
+        100% {
+          transform: scaleY(0);
+          opacity: 0;
+        }
+      }
+
+      #nav-splash-screen {
+        transform-origin: center center;
+      }
+
+      #nav-splash-screen.animate-collapse {
+        animation: collapseVerticalToCenter 0.32s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+      }
+    </style>
+
+    <audio
+      id="bgm-audio"
+      src="/audio/bgm.mp3"
+      loop
+      preload="auto"
+      transition:persist
+    ></audio>
+
+    <div
+      id="profile-modal"
+      class="fixed inset-0 z-[90] hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs"
+    >
+      <div
+        id="profile-modal-card"
+        class="relative w-full max-w-2xl min-h-[92vh] max-h-[94vh] overflow-y-auto bg-white rounded-3xl p-8 sm:p-10 shadow-2xl border border-sky-100 space-y-6"
+      >
+        <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div class="flex items-center gap-4">
+            <img
+              src="/images/sorasaki17.png"
+              alt="sorasaki17"
+              class="h-20 sm:h-24 w-20 sm:w-24 rounded-2xl object-cover shrink-0"
+            />
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-600 text-[11px] font-extrabold">
+                PROFILE
+              </span>
+              <h2 class="text-2xl font-black text-slate-800 mt-1">sorasaki17</h2>
+            </div>
+          </div>
+
+          <button
+            id="close-profile-btn"
+            type="button"
+            aria-label="닫기"
+            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="space-y-6">
+          <div>
+            <p class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase">
+              이름
+            </p>
+            <p class="text-base sm:text-lg font-black text-slate-800 mt-1.5">
+              이아중
+            </p>
+            <p class="text-[13px] font-extrabold tracking-widest text-slate-500 uppercase">
+              LEE AH JUNG
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase">
+              소속
+            </p>
+            <p class="text-base sm:text-lg font-black text-slate-800 mt-1.5">
+              고려대학교 미래모빌리티학과 (2026.03 ~ )
+            </p>
+            <p class="text-[13px] font-extrabold tracking-widest text-slate-500 uppercase">
+              DMSE, KOREA UNIVERSITY
+            </p>
+            <p class="text-base sm:text-lg font-black text-slate-800 mt-0.5">
+              ・KUality (2026.03 ~ )
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase">
+              외부활동
+            </p>
+            <p class="text-base sm:text-lg font-black text-slate-800 mt-1.5">
+              건양대학교 정보보호영재교육원 (2023.04 ~ 2023.11)
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase">
+              CTF
+            </p>
+            <p class="text-base sm:text-lg font-black text-slate-800 mt-1.5">
+              -
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <h3 class="text-sm font-extrabold text-slate-800">
+            학습 분야
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+              보안
+            </span>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
+              개발
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <h3 class="text-[11px] font-extrabold tracking-widest text-slate-400 uppercase">
+            CONTACT
+          </h3>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a
+              href="https://github.com/sorasaki17"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-extrabold tracking-wide hover:bg-slate-700 transition"
+            >
+              GITHUB
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let splashHideTimer: ReturnType<typeof setTimeout> | null = null;
+
+      function showNavSplash() {
+        const navSplash = document.getElementById('nav-splash-screen');
+        if (!navSplash) return;
+        if (splashHideTimer !== null) {
+          clearTimeout(splashHideTimer);
+          splashHideTimer = null;
+        }
+        navSplash.classList.remove('animate-collapse', 'hidden');
+        navSplash.classList.add('flex');
+      }
+
+      function hideNavSplash(delay = 800) {
+        const navSplash = document.getElementById('nav-splash-screen');
+        if (!navSplash || navSplash.classList.contains('hidden')) return;
+
+        if (splashHideTimer !== null) {
+          clearTimeout(splashHideTimer);
+        }
+        splashHideTimer = setTimeout(() => {
+          navSplash.classList.add('animate-collapse');
+          navSplash.addEventListener(
+            'animationend',
+            () => {
+              navSplash.classList.remove('flex', 'animate-collapse');
+              navSplash.classList.add('hidden');
+            },
+            { once: true }
+          );
+        }, delay);
+      }
+
+      document.addEventListener('astro:before-preparation', () => {
+        showNavSplash();
+      });
+
+      document.addEventListener('astro:page-load', () => {
+        hideNavSplash(800);
+
+        const openBtn = document.getElementById('open-profile-btn');
+        const closeBtn = document.getElementById('close-profile-btn');
+        const modal = document.getElementById('profile-modal');
+
+        const bgmBtn = document.getElementById('bgm-toggle-btn');
+        const bgmAudio = document.getElementById('bgm-audio') as HTMLAudioElement | null;
+
+        if (bgmAudio) {
+          bgmAudio.volume = 0.1;
+        }
+
+        function updateBgmUi(playing: boolean) {
+          if (!bgmBtn) return;
+          bgmBtn.setAttribute('aria-pressed', String(playing));
+          if (playing) {
+            bgmBtn.textContent = 'BGM ON';
+            bgmBtn.className =
+              'px-3.5 py-1.5 rounded-full bg-sky-500 text-white hover:bg-sky-600 text-xs font-bold transition cursor-pointer whitespace-nowrap';
+          } else {
+            bgmBtn.textContent = 'BGM OFF';
+            bgmBtn.className =
+              'px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold transition cursor-pointer whitespace-nowrap';
+          }
+        }
+
+        updateBgmUi(Boolean(bgmAudio && !bgmAudio.paused));
+
+        if (bgmBtn && !bgmBtn.dataset.bound) {
+          bgmBtn.dataset.bound = 'true';
+          bgmBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (!bgmAudio) return;
+            if (bgmAudio.paused) {
+              bgmAudio.currentTime = 0;
+              bgmAudio.volume = 0.1;
+              try {
+                await bgmAudio.play();
+                updateBgmUi(true);
+              } catch {
+                updateBgmUi(false);
+              }
+            } else {
+              bgmAudio.pause();
+              bgmAudio.currentTime = 0;
+              updateBgmUi(false);
+            }
+          });
+        }
+
+        function openModal() {
+          if (!modal) return;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+
+        function closeModal() {
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+
+        openBtn?.addEventListener('click', openModal);
+        closeBtn?.addEventListener('click', closeModal);
+
+        modal?.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const modal = document.getElementById('profile-modal');
+          modal?.classList.add('hidden');
+          modal?.classList.remove('flex');
+        }
+      });
+    </script>
+  </body>
+</html>

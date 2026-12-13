@@ -1,0 +1,235 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getLastModifiedDate } from '../../utils/getLastModified';
+
+const CATEGORY_LABELS: Record<string, string> = {
+  '개발': '개발',
+  'ctf-wargame': 'CTF/Wargame',
+  'bugbounty': 'BugBounty',
+  '블로그-기술문서': '블로그/기술문서',
+  '논문-컨퍼런스': '논문/컨퍼런스',
+  '공모전-자격증': '공모전/자격증',
+};
+
+const getCategoryLabel = (cat: string) => CATEGORY_LABELS[cat] ?? cat;
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+
+const tocHeadings = (() => {
+  const filtered = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
+  let h2Count = 0;
+  let h3Count = 0;
+  let h4Count = 0;
+
+  return filtered.map((heading) => {
+    let numberLabel = '';
+
+    if (heading.depth === 2) {
+      h2Count += 1;
+      h3Count = 0;
+      h4Count = 0;
+      numberLabel = `${h2Count}.`;
+    } else if (heading.depth === 3) {
+      const parentH2 = h2Count > 0 ? h2Count : 1;
+      h3Count += 1;
+      h4Count = 0;
+      numberLabel = `${parentH2}.${h3Count}`;
+    } else {
+      const parentH2 = h2Count > 0 ? h2Count : 1;
+      const parentH3 = h3Count > 0 ? h3Count : 1;
+      h4Count += 1;
+      numberLabel = `${parentH2}.${parentH3}.${h4Count}`;
+    }
+
+    return {
+      ...heading,
+      numberLabel,
+    };
+  });
+})();
+
+const pubDate = new Date(post.data.pubDate);
+const lastModified = getLastModifiedDate(post.filePath);
+
+const pubDateStr = pubDate.toLocaleDateString('ko-KR');
+const updatedDateStr = lastModified ? lastModified.toLocaleDateString('ko-KR') : null;
+const isUpdated = Boolean(updatedDateStr && updatedDateStr !== pubDateStr);
+---
+
+<BaseLayout title={`${post.data.title} | sorasaki17`}>
+  <article class="relative min-h-screen pt-24 pb-16 px-4 sm:px-8 overflow-x-clip bg-slate-900">
+    <video
+      autoplay
+      loop
+      muted
+      playsinline
+      class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
+    >
+      <source src="/videos/classroom.mp4" type="video/mp4" />
+    </video>
+    <div class="absolute inset-0 bg-slate-900/35 backdrop-blur-[2px] pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div class:list={[
+        'bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 border border-sky-100 shadow-xl space-y-6',
+        tocHeadings.length > 0 ? 'lg:col-span-9' : 'lg:col-span-8 lg:col-start-3',
+      ]}>
+        <div class="space-y-2 border-b border-slate-100 pb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-400">
+            <span class="text-sky-600">{getCategoryLabel(post.data.category)}</span>
+            <div class="flex items-center gap-2">
+              <time datetime={pubDate.toISOString()}>{pubDateStr}</time>
+              {isUpdated && lastModified && (
+                <span class="text-slate-400">
+                  · 수정 <time datetime={lastModified.toISOString()}>{updatedDateStr}</time>
+                </span>
+              )}
+            </div>
+          </div>
+          <h1 id="post-top" class="text-3xl sm:text-4xl font-black text-slate-800 scroll-mt-24">
+            {post.data.title}
+          </h1>
+          {post.data.description && (
+            <p class="text-sm text-slate-500">
+              {post.data.description}
+            </p>
+          )}
+        </div>
+
+        <div id="post-content" class="prose-blog max-w-none">
+          <Content />
+        </div>
+
+        {post.data.tags && post.data.tags.length > 0 && (
+          <div class="pt-6 border-t border-slate-100 flex flex-wrap gap-2">
+            {post.data.tags.map((tag) => (
+              <a
+                href={`/tags/${encodeURIComponent(tag)}`}
+                class="px-3 py-1 rounded-full bg-sky-50 text-sky-700 text-xs font-bold border border-sky-100 hover:bg-sky-100 transition"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {tocHeadings.length > 0 && (
+        <aside class="lg:col-span-3 lg:sticky lg:top-24">
+          <nav
+            aria-label="글 바로가기"
+            class="bg-white/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-sky-100 shadow-xl space-y-3"
+          >
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <span class="text-xs font-black tracking-wide text-slate-800">
+                목차 · 바로가기
+              </span>
+              <span class="text-[11px] font-bold text-sky-600">
+                {tocHeadings.length}개
+              </span>
+            </div>
+
+            <ul class="space-y-1 max-h-[60vh] overflow-y-auto pr-1 text-xs">
+              {tocHeadings.map((heading) => (
+                <li class:list={[
+                  heading.depth === 3 && 'pl-3',
+                  heading.depth === 4 && 'pl-6',
+                ]}>
+                  <a
+                    href={`#${heading.slug}`}
+                    data-toc-link={heading.slug}
+                    class="toc-link block rounded-lg px-2.5 py-1.5 font-semibold text-slate-600 hover:bg-sky-50 hover:text-sky-700 transition leading-snug"
+                  >
+                    <span class="text-sky-500 font-extrabold mr-1">{heading.numberLabel}</span>
+                    <span>{heading.text}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] font-bold">
+              <a
+                href="#post-top"
+                class="flex-1 text-center py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition"
+              >
+                ↑ 맨 위로
+              </a>
+              <button
+                type="button"
+                id="scroll-to-bottom"
+                class="flex-1 text-center py-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100 transition cursor-pointer"
+              >
+                ↓ 맨 아래로
+              </button>
+            </div>
+          </nav>
+        </aside>
+      )}
+    </div>
+  </article>
+
+  <style>
+    .prose-blog :is(h1, h2, h3, h4) {
+      scroll-margin-top: 6rem;
+    }
+
+    .toc-link.is-active {
+      background-color: #e0f2fe;
+      color: #0369a1;
+      font-weight: 800;
+    }
+  </style>
+
+  <script>
+    document.addEventListener('astro:page-load', () => {
+      const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc-link'));
+      const bottomBtn = document.getElementById('scroll-to-bottom');
+
+      bottomBtn?.addEventListener('click', () => {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: 'smooth',
+        });
+      });
+
+      if (tocLinks.length === 0) return;
+
+      const headingElements = tocLinks
+        .map((link) => {
+          const slug = link.getAttribute('data-toc-link');
+          return slug ? document.getElementById(slug) : null;
+        })
+        .filter((el): el is HTMLElement => el !== null);
+
+      function updateActiveHeading() {
+        const scrollPos = window.scrollY + 140;
+        let currentId = headingElements[0]?.id ?? '';
+
+        for (const el of headingElements) {
+          if (el.offsetTop <= scrollPos) {
+            currentId = el.id;
+          }
+        }
+
+        tocLinks.forEach((link) => {
+          const isMatch = link.getAttribute('data-toc-link') === currentId;
+          link.classList.toggle('is-active', isMatch);
+        });
+      }
+
+      updateActiveHeading();
+      window.addEventListener('scroll', updateActiveHeading, { passive: true });
+    });
+  </script>
+</BaseLayout>
