@@ -4,7 +4,7 @@ import { glob } from 'astro/loaders';
 export const CATEGORIES = [
   '개발',
   'ctf-wargame',
-  'BugBounty',
+  'bugbounty',
   '블로그-기술문서',
   '논문-컨퍼런스',
   '공모전-자격증',
