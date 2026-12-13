@@ -59,12 +59,33 @@ const tocHeadings = (() => {
   });
 })();
 
+const formatKstDate = (date: Date) =>
+  new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).format(date);
+
+const formatKstDateTime = (date: Date) =>
+  new Intl.DateTimeFormat('ko-KR', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+
 const pubDate = new Date(post.data.pubDate);
 const lastModified = getLastModifiedDate(post.filePath);
 
-const pubDateStr = pubDate.toLocaleDateString('ko-KR');
-const updatedDateStr = lastModified ? lastModified.toLocaleDateString('ko-KR') : null;
-const isUpdated = Boolean(updatedDateStr && updatedDateStr !== pubDateStr);
+const pubDateStr = formatKstDate(pubDate);
+const updatedDateTimeStr = lastModified ? formatKstDateTime(lastModified) : null;
+const isUpdated = Boolean(
+  lastModified && lastModified.getTime() - pubDate.getTime() > 60 * 1000
+);
 ---
 
 <BaseLayout title={`${post.data.title} | sorasaki17`}>
@@ -92,7 +113,7 @@ const isUpdated = Boolean(updatedDateStr && updatedDateStr !== pubDateStr);
               <time datetime={pubDate.toISOString()}>{pubDateStr}</time>
               {isUpdated && lastModified && (
                 <span class="text-slate-400">
-                  · 수정 <time datetime={lastModified.toISOString()}>{updatedDateStr}</time>
+                  · 수정 <time datetime={lastModified.toISOString()}>{updatedDateTimeStr}</time>
                 </span>
               )}
             </div>
